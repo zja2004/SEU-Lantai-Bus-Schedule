@@ -72,8 +72,47 @@ while ((m = nodeRegex.exec(xml)) !== null) {
   }
 }
 
-// 2. Parse walkable ways
+// 2. Parse restricted K-12 school polygons (amenity=school, e.g., 南京东南实验学校)
+// SEU students cannot walk through closed primary/middle/high school campuses.
+const schoolPolygons = [];
+const wayRegexAll = /<way\s+id="(\d+)"[^>]*>([\s\S]*?)<\/way>/g;
+while ((m = wayRegexAll.exec(xml)) !== null) {
+  const body = m[2];
+  if (!body.includes('k="amenity" v="school"')) continue;
+  const refs = [];
+  const ndRegex = /<nd\s+ref="(\d+)"\/>/g;
+  let nm;
+  while ((nm = ndRegex.exec(body)) !== null) {
+    if (rawNodes.has(nm[1])) refs.push(rawNodes.get(nm[1]));
+  }
+  if (refs.length >= 4) {
+    schoolPolygons.push(refs);
+  }
+}
+
+const isPointInPolygon = (pt, poly) => {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i].lng;
+    const yi = poly[i].lat;
+    const xj = poly[j].lng;
+    const yj = poly[j].lat;
+    const intersect =
+      yi > pt.lat !== yj > pt.lat &&
+      pt.lng < ((xj - xi) * (pt.lat - yi)) / (yj - yi) + xi;
+    if (intersect) inside = !inside;
+  }
+  return inside;
+};
+
+const isInsideRestrictedSchool = (a, b) => {
+  const mid = { lat: (a.lat + b.lat) / 2, lng: (a.lng + b.lng) / 2 };
+  return schoolPolygons.some((poly) => isPointInPolygon(mid, poly));
+};
+
+// 3. Parse walkable ways
 const rawEdges = [];
+let excludedSchoolSegments = 0;
 const adjRaw = new Map();
 const addAdj = (u, v) => {
   if (!adjRaw.has(u)) adjRaw.set(u, new Set());
@@ -111,7 +150,13 @@ while ((m = wayRegex.exec(xml)) !== null) {
     const u = refs[i];
     const v = refs[i + 1];
     if (u === v) continue;
-    const dist = haversine(rawNodes.get(u), rawNodes.get(v));
+    const uCoord = rawNodes.get(u);
+    const vCoord = rawNodes.get(v);
+    if (!MAJOR_ROADS.has(tags.highway) && isInsideRestrictedSchool(uCoord, vCoord)) {
+      excludedSchoolSegments++;
+      continue;
+    }
+    const dist = haversine(uCoord, vCoord);
     if (dist <= 0.2) continue;
     let flags = baseFlags;
     if (crossingNodes.has(u) || crossingNodes.has(v)) {
@@ -285,6 +330,7 @@ const json = JSON.stringify(graphData);
 fs.writeFileSync(outputPath, json, 'utf8');
 
 console.log(`Built campus walk graph: ${outputPath}`);
+console.log(`  Restricted school polygons: ${schoolPolygons.length}, excluded internal segments: ${excludedSchoolSegments}`);
 console.log(`  Original main-comp nodes: ${mainComp.size}`);
 console.log(`  Contracted degree-2 nodes: ${contracted}`);
 console.log(`  Final nodes: ${graphData.nodeCount}, Final edges: ${graphData.edgeCount}`);
