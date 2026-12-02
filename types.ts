@@ -75,6 +75,10 @@ export interface HolidayPreset {
 // 上车点与定位估算类型定义
 export type BoardingStopId = 'lantai' | 'north_gate';
 
+export type TravelMode = 'walk' | 'bike' | 'ebike';
+
+export type RoutingSource = 'campus_graph' | 'fallback';
+
 export interface GeoCoordinates {
   lat: number;
   lng: number;
@@ -92,16 +96,21 @@ export interface BoardingStop {
 export interface StopDistanceEstimate {
   stop: BoardingStop;
   straightMeters: number;
-  walkingMeters: number;
-  walkingMinutes: number;
+  routeMeters: number;
+  estimatedMinutes: number;
+  estimatedSeconds: number;
+  crossingCount: number;
+  routingSource: RoutingSource;
   isNearby: boolean;
 }
 
 export interface NearestStopResult {
+  travelMode: TravelMode;
   nearest: StopDistanceEstimate;
   other: StopDistanceEstimate;
   all: StopDistanceEstimate[];
   isFarFromCampus: boolean;
+  routingSource: RoutingSource;
   userCoords: GeoCoordinates;
   accuracyMeters?: number;
   updatedAt: Date;

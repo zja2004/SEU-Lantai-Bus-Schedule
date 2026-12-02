@@ -1,11 +1,33 @@
-import { useCallback, useEffect, useState } from 'react';
-import type { GeolocationStatus, NearestStopResult } from '../types';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type {
+  GeoCoordinates,
+  GeolocationStatus,
+  NearestStopResult,
+  TravelMode,
+} from '../types';
 import { evaluateNearestStop } from './locationUtils';
+
+const TRAVEL_MODE_STORAGE_KEY = 'shuttle_travel_mode_v1';
+
+const isTravelMode = (value: unknown): value is TravelMode =>
+  value === 'walk' || value === 'bike' || value === 'ebike';
+
+const loadSavedTravelMode = (): TravelMode => {
+  try {
+    const saved = localStorage.getItem(TRAVEL_MODE_STORAGE_KEY);
+    if (isTravelMode(saved)) return saved;
+  } catch {
+    // 忽略隐私模式或存储受限错误
+  }
+  return 'walk';
+};
 
 export interface UseNearestStopReturn {
   status: GeolocationStatus;
   result: NearestStopResult | null;
   errorMessage: string | null;
+  travelMode: TravelMode;
+  setTravelMode: (mode: TravelMode) => void;
   locate: () => void;
 }
 
@@ -28,8 +50,21 @@ export const useNearestStop = (autoLocate = true): UseNearestStopReturn => {
       ? 'idle'
       : 'unsupported'
   );
-  const [result, setResult] = useState<NearestStopResult | null>(null);
+  const [rawPosition, setRawPosition] = useState<{
+    coords: GeoCoordinates;
+    accuracy?: number;
+  } | null>(null);
+  const [travelMode, setTravelModeState] = useState<TravelMode>(loadSavedTravelMode);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const setTravelMode = useCallback((mode: TravelMode) => {
+    setTravelModeState(mode);
+    try {
+      localStorage.setItem(TRAVEL_MODE_STORAGE_KEY, mode);
+    } catch {
+      // 忽略存储写入错误
+    }
+  }, []);
 
   const locate = useCallback(() => {
     if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
@@ -43,14 +78,13 @@ export const useNearestStop = (autoLocate = true): UseNearestStopReturn => {
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        const evaluated = evaluateNearestStop(
-          {
+        setRawPosition({
+          coords: {
             lat: position.coords.latitude,
             lng: position.coords.longitude,
           },
-          position.coords.accuracy
-        );
-        setResult(evaluated);
+          accuracy: position.coords.accuracy,
+        });
         setStatus('success');
       },
       (error) => {
@@ -71,10 +105,22 @@ export const useNearestStop = (autoLocate = true): UseNearestStopReturn => {
     }
   }, [autoLocate, locate]);
 
+  // 切换出行方式（步行/自行车/电动车）时，无需重新定位，立即在本地离线校园路网上毫秒级重算！
+  const result = useMemo<NearestStopResult | null>(() => {
+    if (!rawPosition) return null;
+    return evaluateNearestStop(
+      rawPosition.coords,
+      travelMode,
+      rawPosition.accuracy
+    );
+  }, [rawPosition, travelMode]);
+
   return {
     status,
     result,
     errorMessage,
+    travelMode,
+    setTravelMode,
     locate,
   };
 };

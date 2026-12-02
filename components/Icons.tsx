@@ -64,3 +64,23 @@ export const WalkIcon: React.FC<React.SVGProps<SVGSVGElement>> = (props) => (
         <path strokeLinecap="round" strokeLinejoin="round" d="M12.5 8.25l-2 4.5 2.75 2.25 1 4.5M10.5 12.75l-2.25 3.75-1.5 2.5M9.5 10.5l2.5-2.25 2.75 1.5 2 1.25" />
     </svg>
 );
+
+export const BikeIcon: React.FC<React.SVGProps<SVGSVGElement>> = (props) => (
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.6} stroke="currentColor" {...props}>
+        <circle cx="6" cy="17" r="3" />
+        <circle cx="18" cy="17" r="3" />
+        <path strokeLinecap="round" strokeLinejoin="round" d="M6 17l4.5-8h3.5l4 8M10.5 9l1.5 8M9 6.5h3.5M14.5 6.5h2.5" />
+    </svg>
+);
+
+export const EbikeIcon: React.FC<React.SVGProps<SVGSVGElement>> = (props) => (
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.6} stroke="currentColor" {...props}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M13 2.75L5.75 13h5.75L10.5 21.25 18.25 11h-5.75L13 2.75z" />
+    </svg>
+);
+
+export const NavigationIcon: React.FC<React.SVGProps<SVGSVGElement>> = (props) => (
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.6} stroke="currentColor" {...props}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
+    </svg>
+);

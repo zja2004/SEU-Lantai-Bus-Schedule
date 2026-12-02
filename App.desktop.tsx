@@ -1,14 +1,14 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { SCHEDULE_DATA } from './constants';
-import type { ScheduleType, Route, UpcomingDeparture, DepartureInfo, LoopingInfo, StopDistanceEstimate } from './types';
-import { BusIcon, ClockIcon, CalendarIcon, SunIcon, MoonIcon, RouteIcon, ResetIcon, SettingsIcon, WalkIcon } from './components/Icons';
+import type { ScheduleType, Route, UpcomingDeparture, DepartureInfo, LoopingInfo, StopDistanceEstimate, TravelMode } from './types';
+import { BusIcon, ClockIcon, CalendarIcon, SunIcon, MoonIcon, RouteIcon, ResetIcon, SettingsIcon } from './components/Icons';
 import { HolidayManagerComponent } from './components/HolidayManager';
 import { AppCredit } from './components/AppCredit';
-import { NearestStopCard } from './components/NearestStopCard';
+import { NearestStopCard, TravelModeIcon } from './components/NearestStopCard';
 import { holidayManager } from './utils/holidayManager';
 import { formatLocalDate, parseLocalDate } from './utils/dateUtils';
-import { formatWalkingDuration, getCatchability } from './utils/locationUtils';
+import { formatTravelDuration, getCatchability, getTravelModeMeta } from './utils/locationUtils';
 import { useNearestStop } from './utils/useNearestStop';
 
 // Helper function to find active looping services
@@ -162,86 +162,91 @@ const DepartureCard: React.FC<{
   route: Route;
   departures: UpcomingDeparture[];
   isQueryToday: boolean;
+  travelMode: TravelMode;
   stopEstimate?: StopDistanceEstimate;
   isNearest?: boolean;
-}> = ({ route, departures, isQueryToday, stopEstimate, isNearest = false }) => (
-  <div
-    className={`bg-slate-800 rounded-xl shadow-lg p-6 w-full transition-all ${
-      isNearest ? 'border border-emerald-500/40 ring-1 ring-emerald-500/20' : ''
-    }`}
-  >
-    <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-      <div className="flex items-center">
-        <BusIcon className="w-6 h-6 text-cyan-400 mr-3" />
-        <h3 className="text-xl font-bold text-slate-100">{route.name}</h3>
-        {isNearest && (
-          <span className="ml-2.5 px-2 py-0.5 text-xs font-semibold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-            离你最近
-          </span>
+}> = ({ route, departures, isQueryToday, travelMode, stopEstimate, isNearest = false }) => {
+  const modeMeta = getTravelModeMeta(travelMode);
+
+  return (
+    <div
+      className={`bg-slate-800 rounded-xl shadow-lg p-6 w-full transition-all ${
+        isNearest ? 'border border-emerald-500/40 ring-1 ring-emerald-500/20' : ''
+      }`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div className="flex items-center">
+          <BusIcon className="w-6 h-6 text-cyan-400 mr-3" />
+          <h3 className="text-xl font-bold text-slate-100">{route.name}</h3>
+          {isNearest && (
+            <span className="ml-2.5 px-2 py-0.5 text-xs font-semibold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+              离你最近
+            </span>
+          )}
+        </div>
+        {stopEstimate && (
+          <div className="flex items-center gap-1 text-xs text-slate-300 bg-slate-700/70 px-2.5 py-1 rounded-full">
+            <TravelModeIcon mode={travelMode} className="w-3.5 h-3.5 text-cyan-400" />
+            <span>
+              距{stopEstimate.stop.shortName}{modeMeta.actionLabel}
+              {formatTravelDuration(stopEstimate.estimatedMinutes, stopEstimate.isNearby)}
+            </span>
+          </div>
         )}
       </div>
-      {stopEstimate && (
-        <div className="flex items-center gap-1 text-xs text-slate-300 bg-slate-700/70 px-2.5 py-1 rounded-full">
-          <WalkIcon className="w-3.5 h-3.5 text-cyan-400" />
-          <span>
-            距{stopEstimate.stop.shortName}步行
-            {formatWalkingDuration(stopEstimate.walkingMinutes, stopEstimate.isNearby)}
-          </span>
-        </div>
-      )}
-    </div>
-    <div className="space-y-4">
-      {departures.length > 0 ? (
-        departures.map((departure, index) => {
-          const catchability =
-            isQueryToday &&
-            !departure.isTomorrow &&
-            !departure.isLooping &&
-            stopEstimate &&
-            stopEstimate.walkingMinutes <= 60
-              ? getCatchability(departure.minutesUntil, stopEstimate.walkingMinutes)
-              : null;
+      <div className="space-y-4">
+        {departures.length > 0 ? (
+          departures.map((departure, index) => {
+            const catchability =
+              isQueryToday &&
+              !departure.isTomorrow &&
+              !departure.isLooping &&
+              stopEstimate &&
+              stopEstimate.estimatedMinutes <= 60
+                ? getCatchability(departure.minutesUntil, stopEstimate.estimatedMinutes)
+                : null;
 
-          return (
-            <div key={index} className="flex justify-between items-center bg-slate-700/50 p-4 rounded-lg">
-              <div className="flex-grow">
-                <div className="flex items-center gap-2.5 flex-wrap">
-                  <p className="text-2xl font-mono font-bold text-white">{departure.time}</p>
-                  {catchability && (
-                    <span
-                      className={`px-2 py-0.5 text-xs font-medium rounded-full border ${CATCHABILITY_STYLES[catchability.level]}`}
-                    >
-                      {catchability.label}
-                    </span>
+            return (
+              <div key={index} className="flex justify-between items-center bg-slate-700/50 p-4 rounded-lg">
+                <div className="flex-grow">
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <p className="text-2xl font-mono font-bold text-white">{departure.time}</p>
+                    {catchability && (
+                      <span
+                        className={`px-2 py-0.5 text-xs font-medium rounded-full border ${CATCHABILITY_STYLES[catchability.level]}`}
+                      >
+                        {catchability.label}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2 mt-2 text-slate-400">
+                    <RouteIcon className="w-4 h-4 flex-shrink-0" />
+                    <p className="text-xs">{departure.routeDetail}</p>
+                  </div>
+                  {departure.isTomorrow && <p className="text-xs text-amber-400 mt-1">明天</p>}
+                </div>
+                <div className="text-right flex-shrink-0 ml-4">
+                  {departure.isLooping ? (
+                    <p className="text-lg font-semibold text-cyan-300">循环中</p>
+                  ) : (
+                    <>
+                      <p className="text-lg font-semibold text-cyan-300">{departure.minutesUntil} 分钟</p>
+                      <p className="text-xs text-slate-400">后</p>
+                    </>
                   )}
                 </div>
-                <div className="flex items-center gap-2 mt-2 text-slate-400">
-                  <RouteIcon className="w-4 h-4 flex-shrink-0" />
-                  <p className="text-xs">{departure.routeDetail}</p>
-                </div>
-                {departure.isTomorrow && <p className="text-xs text-amber-400 mt-1">明天</p>}
               </div>
-              <div className="text-right flex-shrink-0 ml-4">
-                {departure.isLooping ? (
-                  <p className="text-lg font-semibold text-cyan-300">循环中</p>
-                ) : (
-                  <>
-                    <p className="text-lg font-semibold text-cyan-300">{departure.minutesUntil} 分钟</p>
-                    <p className="text-xs text-slate-400">后</p>
-                  </>
-                )}
-              </div>
-            </div>
-          );
-        })
-      ) : (
-        <div className="text-center py-4 bg-slate-700/50 rounded-lg">
-          <p className="text-slate-400">{isQueryToday ? '今日已无班次' : '当日已无班次'}</p>
-        </div>
-      )}
+            );
+          })
+        ) : (
+          <div className="text-center py-4 bg-slate-700/50 rounded-lg">
+            <p className="text-slate-400">{isQueryToday ? '今日已无班次' : '当日已无班次'}</p>
+          </div>
+        )}
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 const FullScheduleView: React.FC<{ routes: Route[] }> = ({ routes }) => {
     return (
@@ -320,6 +325,8 @@ const App: React.FC = () => {
     status: locationStatus,
     result: locationResult,
     errorMessage: locationError,
+    travelMode,
+    setTravelMode,
     locate,
   } = useNearestStop(true);
 
@@ -545,6 +552,8 @@ const App: React.FC = () => {
           status={locationStatus}
           result={locationResult}
           errorMessage={locationError}
+          travelMode={travelMode}
+          onTravelModeChange={setTravelMode}
           onLocate={locate}
         />
 
@@ -567,6 +576,7 @@ const App: React.FC = () => {
               route={route}
               departures={route.upcoming}
               isQueryToday={isQueryToday}
+              travelMode={travelMode}
               stopEstimate={stopEstimate}
               isNearest={isNearest}
             />
