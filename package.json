@@ -1,0 +1,39 @@
+{
+  "name": "shuttle-bus-schedule",
+  "private": true,
+  "version": "2.2.0",
+  "description": "东南大学兰台研究生公寓接驳车实时时刻表查询，支持智能定位最近上车点与步行时间估算",
+  "type": "module",
+  "homepage": "./",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zja2004/SEU-Lantai-Bus-Schedule.git"
+  },
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "type-check": "tsc --noEmit",
+    "validate-data": "node --experimental-strip-types scripts/validate-data.mjs",
+    "generate-pwa-icons": "node scripts/generate-pwa-icons.mjs",
+    "validate-pwa": "node scripts/validate-pwa.mjs"
+  },
+  "dependencies": {
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "@types/react": "^19.1.10",
+    "@types/react-dom": "^19.1.7",
+    "@vitejs/plugin-react": "^5.0.0",
+    "autoprefixer": "^10.4.21",
+    "postcss": "^8.5.6",
+    "tailwindcss": "^3.4.17",
+    "typescript": "~5.8.2",
+    "vite": "^6.2.0",
+    "vite-plugin-pwa": "^2.0.0",
+    "workbox-window": "^7.4.1"
+  }
+}
