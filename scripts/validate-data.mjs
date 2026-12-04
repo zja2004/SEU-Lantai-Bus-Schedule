@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SCHEDULE_DATA } from '../constants.ts';
+import {
+  SCHEDULE_DATA,
+  LATE_BUS_EFFECTIVE_DATE,
+  getScheduleForDate,
+  isLateBusEffective,
+} from '../constants.ts';
 
 const expectedDepartures = {
   weekday: [
@@ -30,6 +35,38 @@ assert.deepEqual(
   ),
   [['07:20-09:40'], ['07:30-09:50']]
 );
+
+// Validate date-effective 23:00 late bus (North Gate -> Lantai) starting 2026-12-07
+assert.equal(LATE_BUS_EFFECTIVE_DATE, '2026-12-07');
+const beforeEffective = new Date(2026, 11, 6); // 2026-12-06
+const onEffective = new Date(2026, 11, 7); // 2026-12-07
+assert.equal(isLateBusEffective(beforeEffective), false);
+assert.equal(isLateBusEffective(onEffective), true);
+
+for (const scheduleType of ['weekday', 'holiday']) {
+  const beforeSchedule = getScheduleForDate(beforeEffective)[scheduleType];
+  const afterSchedule = getScheduleForDate(onEffective)[scheduleType];
+  assert.equal(
+    beforeSchedule[0].departures.at(-1)?.time,
+    '22:25',
+    `${scheduleType} 从兰台出发 before effective`
+  );
+  assert.equal(
+    beforeSchedule[1].departures.at(-1)?.time,
+    '22:30',
+    `${scheduleType} 前往兰台 before effective`
+  );
+  assert.equal(
+    afterSchedule[0].departures.at(-1)?.time,
+    '22:25',
+    `${scheduleType} 从兰台出发 on effective should stay unchanged`
+  );
+  assert.equal(
+    afterSchedule[1].departures.map(d => d.time).join(','),
+    `${expectedDepartures[scheduleType][1]},23:00`,
+    `${scheduleType} 前往兰台 on effective should append 23:00`
+  );
+}
 
 const preset = JSON.parse(
   readFileSync(new URL('../data/holidays-2026-2027.json', import.meta.url), 'utf8')

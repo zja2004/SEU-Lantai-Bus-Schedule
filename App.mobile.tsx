@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { SCHEDULE_DATA } from './constants';
+import { getScheduleForDate, isLateBusEffective } from './constants';
 import type { ScheduleType, Route, UpcomingDeparture, DepartureInfo, LoopingInfo, StopDistanceEstimate, TravelMode } from './types';
 import { BusIcon, ClockIcon, CalendarIcon, SunIcon, MoonIcon, RouteIcon, ResetIcon, SettingsIcon } from './components/Icons';
 import { HolidayManagerComponent } from './components/HolidayManager';
@@ -506,13 +506,18 @@ const App: React.FC = () => {
     setShowControlPanel(false);
   };
 
+  const activeScheduleForDate = useMemo(
+    () => getScheduleForDate(queryDate)[scheduleType],
+    [queryDate, scheduleType]
+  );
+
   const upcomingDepartures = useMemo(() => {
-    const activeSchedule = SCHEDULE_DATA[scheduleType];
+    const activeSchedule = activeScheduleForDate;
     
     const tomorrow = new Date(queryDate);
     tomorrow.setDate(tomorrow.getDate() + 1);
     const tomorrowScheduleType = holidayManager.getScheduleType(tomorrow);
-    const tomorrowSchedule = SCHEDULE_DATA[tomorrowScheduleType];
+    const tomorrowSchedule = getScheduleForDate(tomorrow)[tomorrowScheduleType];
     
     return activeSchedule.map((route, routeIndex) => {
         const activeLoops = findActiveLoopingServices(route.loopingServices, queryTime);
@@ -541,7 +546,7 @@ const App: React.FC = () => {
           upcoming: combined
         };
     });
-  }, [scheduleType, queryTime, queryDate, currentTime]);
+  }, [activeScheduleForDate, queryTime, queryDate, currentTime]);
 
   const orderedUpcomingDepartures = useMemo(() => {
     if (!locationResult) {
@@ -641,6 +646,11 @@ const App: React.FC = () => {
               <span className="capitalize text-cyan-400">{scheduleType === 'weekday' ? '工作日' : '节假日'}</span> - 
               {isQueryToday ? '即将发车' : '班次信息'}
             </h2>
+            {!isLateBusEffective(queryDate) && (
+              <p className="text-xs text-cyan-300/90 mt-1.5">
+                预告：12月7日（下周一）起，每日新增 23:00 北门转盘 → 兰台末班车
+              </p>
+            )}
           </div>
           {orderedUpcomingDepartures.map(({ route, stopEstimate, isNearest }) => (
             <DepartureCard
@@ -662,7 +672,7 @@ const App: React.FC = () => {
           >
             {showFullSchedule ? '隐藏' : '显示'}完整时刻表
           </button>
-          {showFullSchedule && <FullScheduleView routes={SCHEDULE_DATA[scheduleType]} />}
+          {showFullSchedule && <FullScheduleView routes={activeScheduleForDate} />}
           <AppCredit />
         </footer>
       </div>

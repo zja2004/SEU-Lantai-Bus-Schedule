@@ -1,5 +1,14 @@
 import type { Schedule } from './types';
 
+export const LATE_BUS_EFFECTIVE_DATE = '2026-12-07';
+
+const toLocalDateKey = (date: Date): string => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 // Data transcribed from the provided image with route details
 export const SCHEDULE_DATA: Schedule = {
   weekday: [
@@ -198,3 +207,37 @@ export const SCHEDULE_DATA: Schedule = {
     },
   ],
 };
+
+const withLateNorthGateBus = (schedule: Schedule): Schedule => ({
+  weekday: schedule.weekday.map((route) =>
+    route.name === '前往兰台'
+      ? {
+          ...route,
+          departures: [
+            ...route.departures,
+            { time: '23:00', routeDetail: '北门转盘 → 兰台' },
+          ],
+        }
+      : route
+  ),
+  holiday: schedule.holiday.map((route) =>
+    route.name === '前往兰台'
+      ? {
+          ...route,
+          departures: [
+            ...route.departures,
+            { time: '23:00', routeDetail: '北门圆盘 → 兰台' },
+          ],
+        }
+      : route
+  ),
+});
+
+export const SCHEDULE_DATA_FROM_EFFECTIVE_DATE: Schedule =
+  withLateNorthGateBus(SCHEDULE_DATA);
+
+export const isLateBusEffective = (date: Date): boolean =>
+  toLocalDateKey(date) >= LATE_BUS_EFFECTIVE_DATE;
+
+export const getScheduleForDate = (date: Date): Schedule =>
+  isLateBusEffective(date) ? SCHEDULE_DATA_FROM_EFFECTIVE_DATE : SCHEDULE_DATA;
